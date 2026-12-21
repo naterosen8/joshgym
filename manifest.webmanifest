@@ -1,0 +1,2 @@
+{ "name": "Josh Gym", "short_name": "Josh Gym", "start_url": "./", "display": "standalone", "background_color": "#16181c", "theme_color": "#16181c",
+  "icons": [{ "src": "icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }, { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }] }
