@@ -82,3 +82,6 @@ export const STARTER_ROUTINES = [
   { id: 'r3', name: 'Legs', ex: ['Squat', 'Romanian deadlift', 'Leg press', 'Leg curl', 'Calf raise'] },
   { id: 'r4', name: 'Full body', ex: ['Squat', 'Bench press', 'Barbell row', 'Overhead press'] },
 ];
+
+// Lifts normally loaded with plates on a bar, which get the plate calculator.
+export const BARBELL = new Set(['Bench press', 'Overhead press', 'Squat', 'Front squat', 'Hip thrust', 'Deadlift', 'Romanian deadlift', 'Barbell row']);

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as c from '../js/calc.js';
 import { validate, empty } from '../js/store.js';
+import { toFood } from '../js/lookup.js';
 import { STARTER_FOODS } from '../js/foods.js';
 
 const base = { units: 'lb', sex: 'male', born: '1996-06-15', heightCm: 180, activity: 'moderate', goal: 'maintain', goalKg: 80, paceKg: 0.5, perWeek: 4, override: null };
@@ -86,4 +87,39 @@ test('backups are checked before import', () => {
   assert.equal(validate({ v: 2 }), null);
   assert.equal(validate({ ...empty(), weights: { [today]: '<img>' } }), null);
   assert.equal(validate({ ...empty(), log: { [today]: [{ name: 'x' }] } }), null);
+});
+
+const logOf = (kcal, days) => Object.fromEntries(Array.from({ length: days }, (_, n) => [c.addDays(today, -n - 1), [{ kcal, p: 0, c: 0, f: 0, qty: 1 }]]));
+const losing = [0, 7, 14, 21, 28].map(n => ({ date: c.addDays(today, n - 28), kg: 82 - n / 14 }));
+test('check-in finds real burn from intake and weight change', () => {
+  const r = c.checkIn({ log: logOf(2000, 20), entries: losing, profile: base, today });
+  assert.equal(r.status, 'ready');
+  assert.equal(r.burn, 2550); // 2000 + 0.5 * 7700 / 7
+  assert.equal(c.targets({ ...base, burn: r.burn }, 80, today).kcal, 2550);
+});
+test('check-in waits for enough data and distrusts odd results', () => {
+  assert.equal(c.checkIn({ log: logOf(2000, 13), entries: losing, profile: base, today }).status, 'waiting');
+  assert.equal(c.checkIn({ log: logOf(300, 28), entries: losing, profile: base, today }).days, 0);
+  assert.equal(c.checkIn({ log: logOf(2000, 20), entries: losing.slice(0, 4).map(e => ({ ...e, date: c.addDays(e.date, -7) })), profile: base, today }).weighed, false);
+  assert.equal(c.checkIn({ log: logOf(1000, 28), entries: losing, profile: base, today }).status, 'unsure');
+});
+test('plates per side', () => {
+  assert.deepEqual(c.plateLoad(225, 'lb'), { side: [45, 45], short: 0 });
+  assert.deepEqual(c.plateLoad(187, 'lb'), { side: [45, 25], short: 2 });
+  assert.deepEqual(c.plateLoad(102.5, 'kg'), { side: [25, 15, 1.25], short: 0 });
+  assert.deepEqual(c.plateLoad(30, 'lb'), { side: [], short: 0 });
+});
+test('next routine follows the last one done', () => {
+  const r = [{ id: 'a' }, { id: 'b' }];
+  assert.equal(c.nextRoutine(r, []).id, 'a');
+  assert.equal(c.nextRoutine(r, [{ date: '2026-12-02', rid: 'b' }, { date: '2026-12-01', rid: 'a' }]).id, 'a');
+  assert.equal(c.nextRoutine([], []), null);
+});
+test('packaged foods convert from per 100 g to per serving', () => {
+  const n = { 'energy-kcal_100g': 200, proteins_100g: 10, carbohydrates_100g: 20, fat_100g: 8 };
+  assert.deepEqual(toFood({ code: '1', product_name: 'Bar', brands: 'acme,x', serving_size: '1 bar (50 g)', serving_quantity: 50, nutriments: n }),
+    { id: 'off1', name: 'Bar, Acme', serving: '1 bar (50 g)', g: 50, kcal: 100, p: 5, c: 10, f: 4 });
+  assert.equal(toFood({ code: '1', product_name: 'Bar', nutriments: n }).serving, '100 g');
+  assert.equal(toFood({ code: '1', product_name: 'Bar', nutriments: { ...n, fat_100g: undefined } }), null);
+  assert.equal(toFood(undefined), null);
 });

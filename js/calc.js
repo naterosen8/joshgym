@@ -62,7 +62,8 @@ export const bmr = ({ sex, heightCm }, kg, age) =>
 export function targets(profile, kg, today) {
   const age = ageOn(profile.born, today);
   const rest = bmr(profile, kg, age);
-  const tdee = rest * ACTIVITY[profile.activity].factor;
+  // A burn measured from your own log beats the formula.
+  const tdee = profile.burn ?? rest * ACTIVITY[profile.activity].factor;
   const notes = [];
   let kcal = tdee;
 
@@ -144,6 +145,30 @@ export function progress(start, now, target) {
   return Math.max(0, Math.min(1, (now - start) / (target - start)));
 }
 
+/**
+ * Works out real daily burn from what was eaten and how weight moved over the last 28 days.
+ * Eating 2,000 a day while losing 0.5 kg a week means burning about 2,550.
+ */
+export const CHECKIN_DAYS = 14;
+export function checkIn({ log, entries, profile, today }) {
+  const kg = entries.at(-1).kg;
+  const rest = bmr(profile, kg, ageOn(profile.born, today));
+  const totals = [];
+  for (let n = 1; n <= 28; n++) {
+    const items = log[addDays(today, -n)];
+    // Under half of resting burn is almost certainly a day that was only partly logged.
+    if (items && sum(items).kcal >= rest * 0.5) totals.push(sum(items).kcal);
+  }
+  const rate = daysBetween(entries.at(-1).date, today) <= 7 ? weeklyRate(entries) : null;
+  const days = totals.length;
+  if (days < CHECKIN_DAYS || rate === null) return { status: 'waiting', days, weighed: rate !== null };
+  const avg = totals.reduce((a, b) => a + b, 0) / days;
+  const burn = Math.round((avg - (rate * KCAL_PER_KG) / 7) / 10) * 10;
+  const formula = rest * ACTIVITY[profile.activity].factor;
+  const ok = burn > formula * 0.7 && burn < formula * 1.35;
+  return { status: ok ? 'ready' : 'unsure', days, avg, rate, burn };
+}
+
 // ---- lifting ----
 /** Estimated one-rep max (Epley). */
 export const e1rm = (kg, reps) => (reps < 1 ? 0 : reps === 1 ? kg : kg * (1 + reps / 30));
@@ -160,3 +185,19 @@ export function liftHistory(workouts, name) {
 }
 export const volume = w =>
   w.ex.filter(x => x.kind === 'lift').flatMap(x => x.sets).filter(isDone).reduce((s, x) => s + x.kg * x.reps, 0);
+
+export const PLATES = { lb: { bar: 45, sizes: [45, 35, 25, 10, 5, 2.5] }, kg: { bar: 20, sizes: [25, 20, 15, 10, 5, 2.5, 1.25] } };
+/** Plates for each side of the bar, heaviest first; short = weight that can't be made. */
+export function plateLoad(total, units, bar = PLATES[units].bar) {
+  let left = Math.max(0, (total - bar) / 2);
+  const side = [];
+  for (const p of PLATES[units].sizes) while (left >= p - 1e-6) { side.push(p); left -= p; }
+  return { side, short: +(left * 2).toFixed(2) };
+}
+
+/** The routine after the last one you did, in list order. */
+export function nextRoutine(routines, workouts) {
+  if (!routines.length) return null;
+  const last = [...workouts].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)).findLast(w => routines.some(r => r.id === w.rid));
+  return last ? routines[(routines.findIndex(r => r.id === last.rid) + 1) % routines.length] : routines[0];
+}

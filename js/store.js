@@ -6,7 +6,7 @@ import { ACTIVITY, GOALS } from './calc.js';
 const KEY = 'joshgym.v1';
 export const empty = () => ({
   v: 1, profile: null, foods: [], meals: [], log: {}, weights: {},
-  workouts: [], active: null, routines: structuredClone(STARTER_ROUTINES), goals: [],
+  workouts: [], active: null, backupAt: null, routines: structuredClone(STARTER_ROUTINES), goals: [],
 });
 
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -24,7 +24,8 @@ const exercise = x => x && str(x.name) && (x.kind === 'cardio' ? num(x.min) && n
 const workout = w => w && str(w.id) && str(w.name) && DAY.test(w.date) && list(w.ex, exercise);
 const profile = p => p && ['lb', 'kg'].includes(p.units) && ['male', 'female'].includes(p.sex) && DAY.test(p.born)
   && num(p.heightCm, 50, 280) && num(p.goalKg, 20, 500) && num(p.paceKg, 0, 2) && num(p.perWeek, 0, 14)
-  && Object.hasOwn(ACTIVITY, p.activity) && Object.hasOwn(GOALS, p.goal) && (p.override == null || macros(p.override));
+  && Object.hasOwn(ACTIVITY, p.activity) && Object.hasOwn(GOALS, p.goal) && (p.override == null || macros(p.override))
+  && (p.burn == null || num(p.burn, 500, 9000)) && (p.rest == null || num(p.rest, 0, 900));
 
 /** Checks a backup before it replaces anything. Returns clean data, or null. */
 export function validate(raw) {
@@ -35,7 +36,7 @@ export function validate(raw) {
     && list(d.meals, m => m && str(m.id) && str(m.name) && list(m.items, item))
     && map(d.log, v => list(v, i => item(i) && str(i.id) && str(i.meal)))
     && map(d.weights, v => num(v, 20, 500))
-    && list(d.workouts, workout) && (d.active === null || workout(d.active))
+    && (d.backupAt === null || DAY.test(d.backupAt)) && list(d.workouts, workout) && (d.active === null || workout(d.active))
     && list(d.routines, r => r && str(r.id) && str(r.name) && list(r.ex, str))
     && list(d.goals, g => g && str(g.id) && str(g.name) && num(g.target)
       && (g.kind === 'lift' || (g.kind === 'measure' && str(g.unit) && map(g.entries, v => num(v)))));

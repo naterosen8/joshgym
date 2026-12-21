@@ -4,18 +4,23 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Josh Gym</title>
-<meta name="description" content="Personal macro, workout and weight tracker.">
-<meta name="theme-color" content="#16181c">
+<meta name="description" content="Track macros, workouts and weight against targets built from your own results.">
+<meta name="theme-color" content="#14161a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta property="og:title" content="Josh Gym">
+<meta property="og:description" content="Track macros, workouts and weight against targets built from your own results.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" crossorigin>
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 <nav id="nav" aria-label="Main" hidden>
+  <div class="brand"><img src="icon.svg" alt="" width="36" height="36">Josh Gym</div>
   <a href="#today">Today</a>
   <a href="#meals">Meals</a>
   <a href="#workouts">Workouts</a>
@@ -23,8 +28,9 @@
   <a href="#profile">Profile</a>
 </nav>
 <main id="app"><noscript>This app needs JavaScript.</noscript></main>
+<div id="rest" role="timer" aria-label="Rest timer" hidden><i></i><span>Rest</span><b class="num"></b><button data-rest="more">+30 s</button><button data-rest="skip">Skip</button></div>
 <dialog id="dlg"></dialog>
-<div id="toast" role="status" hidden></div>
+<div id="toast" role="status" popover="manual"></div>
 <script type="module" src="js/app.js"></script>
 </body>
 </html>
